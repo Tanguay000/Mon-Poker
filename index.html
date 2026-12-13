@@ -219,9 +219,10 @@ function chartPlaces(list){
 }
 function chartDays(list){
   if(!list.length)return '<div class="empty">Pas encore de sessions.</div>';
-  var d=[null,null,null,null,null,null,null];
-  list.forEach(function(s){var p=s.date.split('-'),i=(new Date(+p[0],+p[1]-1,+p[2]).getDay()+6)%7;d[i]=(d[i]||0)+s.out-s.in;});
-  return barsSvg(d,['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'],true);
+  var d=[null,null,null,null,null,null,null],c=[0,0,0,0,0,0,0];
+  list.forEach(function(s){var p=s.date.split('-'),i=(new Date(+p[0],+p[1]-1,+p[2]).getDay()+6)%7;d[i]=(d[i]||0)+s.out-s.in;c[i]++;});
+  d=d.map(function(v,i){return v===null?null:v/c[i];});
+  return barsSvg(d,['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'],true)+'<div class="legend"><span style="color:#8fb0a0">Moyenne par session</span></div>';
 }
 function chartRate(list){
   var pts=[],net=0,h=0;
