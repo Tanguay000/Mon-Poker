@@ -34,7 +34,7 @@ svg{display:block;width:100%;height:auto}
 .row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
 .row .l{flex:1;min-width:0}.row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .d{color:var(--mut);font-size:13px;margin-top:2px}
-.row .n{color:#cfe3d7;font-size:13px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.row .n{color:#cfe3d7;font-size:13px;margin-top:4px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 textarea{width:100%;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:13px;font-size:17px;font-family:inherit;min-height:84px;resize:vertical;-webkit-appearance:none}
 .row .a{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
 .seg{display:flex;gap:6px;margin-top:6px}
@@ -99,7 +99,7 @@ input[type=date]{min-height:48px}
   <div id="byPlace"></div>
   <div class="sec"><span>Par jour de la semaine</span></div>
   <div id="byDay"></div>
-  <div class="sec"><span>Sessions</span><small>Touche une session pour la modifier</small></div>
+  <div class="sec"><span>Sessions</span><small>Touche une session pour la voir ou la modifier</small></div>
   <div id="list"></div>
 </div>
 <div class="bar"><button class="fab2" id="openData"><span>💾 Sauvegarde</span></button><button class="fab2" id="openNotes"><span>📝 Notes</span></button><button class="fab" id="fab">+ Session</button></div>
@@ -199,7 +199,7 @@ function render(){
   var rows=sessions.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0);});
   if(period!=='all'){var ids={};list.forEach(function(s){ids[s.id]=1;});rows=rows.filter(function(s){return ids[s.id];});}
   $('list').innerHTML=rows.length?rows.map(function(s){var n=s.out-s.in;
-    return '<div class="row" data-id="'+s.id+'"><div class="l"><div class="t">'+esc(s.place||'Session')+(s.game?' · '+esc(s.game):'')+'</div><div class="d">'+fmtDate(s.date)+(s.hours?' · '+fmtDur(s.hours):'')+' · '+money(s.in)+' → '+money(s.out)+'</div>'+(s.note?'<div class="n">'+esc(s.note)+'</div>':'')+'</div><div class="a '+cls(n)+'">'+money(n,true)+'</div></div>';}).join(''):'<div class="empty">Appuie sur « + Session » pour ajouter ta première session.</div>';
+    return '<div class="row" data-id="'+s.id+'"><div class="l"><div class="t">'+esc(s.place||'Session')+(s.game?' · '+esc(s.game):'')+'</div><div class="d">'+fmtDate(s.date)+(s.hours?' · '+fmtDur(s.hours):'')+' · '+money(s.in)+' → '+money(s.out)+'</div>'+(s.note?'<div class="n">📝 '+esc(s.note)+'</div>':'')+'</div><div class="a '+cls(n)+'">'+money(n,true)+'</div></div>';}).join(''):'<div class="empty">Appuie sur « + Session » pour ajouter ta première session.</div>';
   }
 function breakdown(list){
   var places=['Casino','Playground'],g={},other={n:0,c:0};
