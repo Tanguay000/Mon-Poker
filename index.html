@@ -40,6 +40,8 @@ textarea{width:100%;background:var(--card);color:var(--txt);border:1px solid var
 .seg{display:flex;gap:6px;margin-top:6px}
 .seg button{flex:1;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-size:13px}
 .seg button.on{background:var(--acc);color:#241a00;border-color:var(--acc);font-weight:700}
+#chartSeg button{font-size:12px;padding:8px 2px}
+.legend{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:6px 0 2px;font-size:14px;font-weight:600}
 .fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--acc);color:#241a00;border:0;border-radius:30px;padding:16px 24px;font-size:17px;font-weight:800;box-shadow:0 8px 24px #0008}
 .sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}
 .sheet.open{display:flex}
@@ -71,7 +73,8 @@ input[type=date]{min-height:48px}
     <button data-p="all" class="on">Tout</button><button data-p="year">Année</button><button data-p="month">Mois</button><button data-p="week">7 jours</button>
   </div>
   <div class="grid" id="stats"></div>
-  <div class="sec"><span>Courbe de résultats</span></div>
+  <div class="sec"><span>Graphiques</span></div>
+  <div class="seg" id="chartSeg"><button data-m="total" class="on">Total</button><button data-m="places">Lieux</button><button data-m="days">Jours</button><button data-m="rate">$/heure</button><button data-m="sessions">Sessions</button></div>
   <div class="chart" id="chart"></div>
   <div class="sec"><span>Par lieu</span></div>
   <div id="byPlace"></div>
@@ -119,7 +122,7 @@ input[type=date]{min-height:48px}
 <script>
 (function(){
 var KEY='monpoker.sessions.v1';
-var sessions=[],period='all',editing=null,curPlace='',curGame='';
+var chartMode='total',sessions=[],period='all',editing=null,curPlace='',curGame='';
 function load(){try{var r=localStorage.getItem(KEY);sessions=r?JSON.parse(r):[];}catch(e){sessions=[];}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(sessions));}catch(e){}}
 function $(i){return document.getElementById(i);}
@@ -173,7 +176,61 @@ function breakdown(list){
   var out=days.map(function(n,i){return d[i].c?row(n,d[i]):'';}).join('');
   $('byDay').innerHTML=out||'<div class="empty">Pas encore de sessions.</div>';
 }
+function short(n){var a=Math.abs(n);var s=a>=1000?(Math.round(a/100)/10)+'k':String(Math.round(a));return (n<0?'\u2212':n>0?'+':'')+s;}
+function lineSvg(series){
+  var W=520,H=200,pl=8,pr=8,pt=14,pb=14,n=series[0].pts.length,all=[0];
+  series.forEach(function(s){all=all.concat(s.pts);});
+  var mn=Math.min.apply(null,all),mx=Math.max.apply(null,all);if(mn===mx){mn-=1;mx+=1;}
+  function X(i){return pl+(W-pl-pr)*i/(n-1);}function Y(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));}
+  var o='<line x1="0" x2="'+W+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#2f6a47" stroke-dasharray="4 4"/>';
+  series.forEach(function(s){var d=s.pts.map(function(v,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);}).join(' ');
+    o+='<path d="'+d+'" fill="none" stroke="'+s.col+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+X(n-1)+'" cy="'+Y(s.pts[n-1])+'" r="5" fill="'+s.col+'"/>';});
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img">'+o+'</svg>';
+}
+function barsSvg(vals,labels,showVals){
+  var W=520,H=210,top=24,bot=170,n=vals.length,slot=W/n,bw=Math.min(48,slot*0.7);
+  var nums=vals.filter(function(v){return v!==null;});
+  var mnV=Math.min(0,Math.min.apply(null,nums)),mxV=Math.max(0,Math.max.apply(null,nums));if(mnV===mxV)mxV=1;
+  function Y(v){return top+(bot-top)*(1-(v-mnV)/(mxV-mnV));}
+  var z=Y(0),o='<line x1="0" x2="'+W+'" y1="'+z+'" y2="'+z+'" stroke="#2f6a47"/>';
+  vals.forEach(function(v,i){var cx=slot*i+slot/2;
+    if(labels&&labels[i])o+='<text x="'+cx+'" y="'+(H-6)+'" fill="#8fb0a0" font-size="13" text-anchor="middle">'+labels[i]+'</text>';
+    if(v===null)return;
+    var y=Y(v),col=v>=0?'#3ddc84':'#ff5d6c',yy=Math.min(y,z),hh=Math.max(Math.abs(y-z),2);
+    o+='<rect x="'+(cx-bw/2)+'" y="'+yy+'" width="'+bw+'" height="'+hh+'" rx="4" fill="'+col+'"/>';
+    if(showVals)o+='<text x="'+cx+'" y="'+(v>=0?yy-5:yy+hh+14)+'" fill="'+col+'" font-size="13" font-weight="700" text-anchor="middle">'+short(v)+'</text>';
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img">'+o+'</svg>';
+}
+function chartPlaces(list){
+  if(list.length<2)return '<div class="empty">Ajoute au moins 2 sessions pour comparer.</div>';
+  var c={Casino:0,Playground:0},a=[0],b=[0];
+  list.forEach(function(s){if(c[s.place]!==undefined)c[s.place]+=s.out-s.in;a.push(c.Casino);b.push(c.Playground);});
+  return lineSvg([{pts:a,col:'#f5c451'},{pts:b,col:'#6ec1ff'}])+'<div class="legend"><span style="color:#f5c451">\u25CF Casino '+money(c.Casino,true)+'</span><span style="color:#6ec1ff">\u25CF Playground '+money(c.Playground,true)+'</span></div>';
+}
+function chartDays(list){
+  if(!list.length)return '<div class="empty">Pas encore de sessions.</div>';
+  var d=[null,null,null,null,null,null,null];
+  list.forEach(function(s){var p=s.date.split('-'),i=(new Date(+p[0],+p[1]-1,+p[2]).getDay()+6)%7;d[i]=(d[i]||0)+s.out-s.in;});
+  return barsSvg(d,['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'],true);
+}
+function chartRate(list){
+  var pts=[],net=0,h=0;
+  list.forEach(function(s){if(s.hours>0){net+=s.out-s.in;h+=s.hours;pts.push(net/h);}});
+  if(pts.length<2)return '<div class="empty">Ajoute au moins 2 sessions avec une durée pour voir ton gain par heure.</div>';
+  return lineSvg([{pts:pts,col:'#f5c451'}])+'<div class="legend"><span style="color:#f5c451">Gain par heure actuel: '+money(pts[pts.length-1],true)+'/h</span></div>';
+}
+function chartSessions(list){
+  if(!list.length)return '<div class="empty">Pas encore de sessions.</div>';
+  var l=list.slice(-40);
+  return barsSvg(l.map(function(s){return s.out-s.in;}),null,l.length<=12)+(list.length>40?'<div class="legend"><span style="color:#8fb0a0">40 dernières sessions</span></div>':'');
+}
 function drawChart(list){
+  if(chartMode==='total')return drawCum(list);
+  var el=$('chart');
+  el.innerHTML=chartMode==='places'?chartPlaces(list):chartMode==='days'?chartDays(list):chartMode==='rate'?chartRate(list):chartSessions(list);
+}
+function drawCum(list){
   var el=$('chart');
   if(list.length<2){el.innerHTML='<div class="empty">Ajoute au moins 2 sessions pour voir la courbe.</div>';return;}
   var pts=[0],c=0;list.forEach(function(s){c+=s.out-s.in;pts.push(c);});
@@ -226,6 +283,7 @@ $('save').onclick=save;
 $('del').onclick=function(){if(editing&&confirm('Supprimer cette session?')){sessions=sessions.filter(function(s){return s.id!==editing;});persist();closeSheet();render();}};
 $('fIn').oninput=$('fOut').oninput=preview;
 $('list').onclick=function(e){var r=e.target.closest('.row');if(r)openSheet(r.getAttribute('data-id'));};
+$('chartSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;chartMode=b.getAttribute('data-m');[].forEach.call($('chartSeg').children,function(x){x.classList.toggle('on',x===b);});render();};
 $('periodSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;period=b.getAttribute('data-p');[].forEach.call($('periodSeg').children,function(x){x.classList.toggle('on',x===b);});render();};
 $('openData').onclick=function(){$('dataMsg').textContent='';$('dataSheet').classList.add('open');};
 $('closeData').onclick=function(){$('dataSheet').classList.remove('open');};
