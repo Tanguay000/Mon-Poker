@@ -45,6 +45,11 @@ textarea{width:100%;background:var(--card);color:var(--txt);border:1px solid var
 .fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--acc);color:#241a00;border:0;border-radius:30px;padding:16px 24px;font-size:17px;font-weight:800;box-shadow:0 8px 24px #0008}
 .fab2{position:fixed;left:20px;bottom:calc(20px + env(safe-area-inset-bottom));background:#245f8f;color:#fff;border:0;border-radius:30px;padding:16px 20px;text-align:left;box-shadow:0 8px 24px #0008;font-family:inherit}
 .fab2 span{display:block;font-size:17px;font-weight:700}
+.dur{display:flex;align-items:center;gap:6px}
+.dur input{min-width:0;padding:13px 8px}
+.dur span{color:var(--mut);font-size:14px}
+.stat small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.sec small{text-transform:none;letter-spacing:0;font-size:12px;opacity:.8}
 .sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}
 .sheet.open{display:flex}
 .panel{background:#10291b;width:100%;max-width:560px;margin:0 auto;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
@@ -67,7 +72,7 @@ input[type=date]{min-height:48px}
 <div class="wrap">
   <h1>♠ Mon Poker</h1>
   <div class="hero">
-    <div class="sub">Résultat total</div>
+    <div class="sub" id="heroLbl">Résultat total</div>
     <div class="big" id="total">0 $</div>
     <div class="sub" id="totalSub">Aucune session</div>
   </div>
@@ -82,7 +87,7 @@ input[type=date]{min-height:48px}
   <div id="byPlace"></div>
   <div class="sec"><span>Par jour de la semaine</span></div>
   <div id="byDay"></div>
-  <div class="sec"><span>Sessions</span></div>
+  <div class="sec"><span>Sessions</span><small>Touche une session pour la modifier</small></div>
   <div id="list"></div>
 </div>
 <button class="fab2" id="openData"><span>💾 Sauvegarde</span></button>
@@ -92,7 +97,7 @@ input[type=date]{min-height:48px}
   <h2 id="sheetTitle">Nouvelle session</h2>
   <div class="two">
     <div><label>Date</label><input type="date" id="fDate"></div>
-    <div><label>Durée (heures)</label><input type="number" id="fHours" inputmode="decimal" step="0.25" placeholder="4"></div>
+    <div><label>Durée</label><div class="dur"><input type="number" id="fH" inputmode="numeric" min="0" placeholder="4"><span>h</span><input type="number" id="fM" inputmode="numeric" min="0" max="59" placeholder="15"><span>min</span></div></div>
   </div>
   <label>Lieu</label>
   <div class="seg" id="placeSeg"><button type="button" data-v="Casino">Casino</button><button type="button" data-v="Playground">Playground</button></div>
@@ -113,7 +118,7 @@ input[type=date]{min-height:48px}
 <div class="sheet" id="dataSheet"><div class="panel">
   <h2>Sauvegarde</h2>
   <p class="small">Tes données sont gardées dans ton téléphone seulement. Fais un export de temps en temps pour avoir une copie de sécurité.</p>
-  <button class="btn" id="exCsv">Copier en CSV (Excel / Sheets)</button>
+  <button class="btn" id="exCsv">Copier pour Excel / Sheets</button>
   <button class="btn sec2" id="exJson">Copier la sauvegarde complète</button>
   <label>Restaurer (colle une sauvegarde ici)</label>
   <input type="text" id="imp" placeholder="Colle ici la sauvegarde">
@@ -145,27 +150,28 @@ function filtered(){
 }
 function render(){
   var list=filtered();
-  var net=0,hrs=0,wins=0,inv=0,best=null,worst=null,bbSum=0,bbHrs=0,nH=0;
-  list.forEach(function(s){var n=s.out-s.in;net+=n;hrs+=s.hours||0;if(s.hours>0)nH++;var b=bbOf(s);if(b>0&&s.hours>0){bbSum+=n/b;bbHrs+=s.hours;}inv+=s.in;if(n>0)wins++;if(best===null||n>best)best=n;if(worst===null||n<worst)worst=n;});
+  var net=0,hrs=0,wins=0,inv=0,best=null,worst=null,bestD='',worstD='',bbSum=0,bbHrs=0,nH=0;
+  list.forEach(function(s){var n=s.out-s.in;net+=n;hrs+=s.hours||0;if(s.hours>0)nH++;var b=bbOf(s);if(b>0&&s.hours>0){bbSum+=n/b;bbHrs+=s.hours;}inv+=s.in;if(n>0)wins++;if(best===null||n>best){best=n;bestD=s.date;}if(worst===null||n<worst){worst=n;worstD=s.date;}});
+  $('heroLbl').textContent={all:'Résultat total',year:'Résultat de l\u2019année',month:'Résultat du mois',week:'Résultat des 7 derniers jours'}[period];
   var t=$('total');t.textContent=money(net,true);t.className='big '+cls(net);
   $('totalSub').textContent=list.length?(net>0?'Tu es en avance':net<0?'Tu es en baisse':'Tu es à égalité')+' · '+list.length+' session'+(list.length>1?'s':''):'Aucune session';
   var st=[];
   st.push(['Gain / heure',hrs>0?money(net/hrs,true):'—',hrs>0?cls(net):'']);
   var bbh=bbHrs>0?bbSum/bbHrs:null;
   st.push(['Gain en BB / heure',bbh!==null?(bbh>0?'+':bbh<0?'−':'')+String(Math.abs(Math.round(bbh*10)/10)).replace('.',',')+' BB/h':'—',bbh!==null?cls(bbh):'']);
-  st.push(['Heures jouées',hrs?(Math.round(hrs*10)/10)+' h':'—','']);
-  st.push(['Durée moyenne',nH?(Math.round(hrs/nH*10)/10)+' h':'—','']);
+  st.push(['Heures jouées',hrs?fmtDur(hrs):'—','']);
+  st.push(['Durée moyenne',nH?fmtDur(hrs/nH):'—','']);
   st.push(['Sessions gagnantes',list.length?wins+' / '+list.length+' ('+Math.round(100*wins/list.length)+'%)':'—','']);
   st.push(['Moyenne / session',list.length?money(net/list.length,true):'—',list.length?cls(net):'']);
-  st.push(['Meilleure session',best!==null?money(best,true):'—',best>0?'pos':'']);
-  st.push(['Pire session',worst!==null?money(worst,true):'—',worst<0?'neg':'']);
-  $('stats').innerHTML=st.map(function(x){return '<div class="stat"><span>'+x[0]+'</span><b class="'+x[2]+'">'+x[1]+'</b></div>';}).join('');
+  st.push(['Meilleure session',best!==null?money(best,true):'—',best>0?'pos':'',best!==null?shortDate(bestD):'']);
+  st.push(['Pire session',worst!==null?money(worst,true):'—',worst<0?'neg':'',worst!==null?shortDate(worstD):'']);
+  $('stats').innerHTML=st.map(function(x){return '<div class="stat"><span>'+x[0]+'</span><b class="'+x[2]+'">'+x[1]+'</b>'+(x[3]?'<small>'+x[3]+'</small>':'')+'</div>';}).join('');
   drawChart(list);
   breakdown(list);
   var rows=sessions.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0);});
   if(period!=='all'){var ids={};list.forEach(function(s){ids[s.id]=1;});rows=rows.filter(function(s){return ids[s.id];});}
   $('list').innerHTML=rows.length?rows.map(function(s){var n=s.out-s.in;
-    return '<div class="row" data-id="'+s.id+'"><div class="l"><div class="t">'+esc(s.place||'Session')+(s.game?' · '+esc(s.game):'')+'</div><div class="d">'+fmtDate(s.date)+(s.hours?' · '+s.hours+' h':'')+' · '+money(s.in)+' → '+money(s.out)+'</div>'+(s.note?'<div class="n">'+esc(s.note)+'</div>':'')+'</div><div class="a '+cls(n)+'">'+money(n,true)+'</div></div>';}).join(''):'<div class="empty">Appuie sur « + Session » pour ajouter ta première session.</div>';
+    return '<div class="row" data-id="'+s.id+'"><div class="l"><div class="t">'+esc(s.place||'Session')+(s.game?' · '+esc(s.game):'')+'</div><div class="d">'+fmtDate(s.date)+(s.hours?' · '+fmtDur(s.hours):'')+' · '+money(s.in)+' → '+money(s.out)+'</div>'+(s.note?'<div class="n">'+esc(s.note)+'</div>':'')+'</div><div class="a '+cls(n)+'">'+money(n,true)+'</div></div>';}).join(''):'<div class="empty">Appuie sur « + Session » pour ajouter ta première session.</div>';
   }
 function breakdown(list){
   var places=['Casino','Playground'],g={},other={n:0,c:0};
@@ -253,13 +259,15 @@ function openSheet(id){
   editing=id||null;var s=id?sessions.filter(function(x){return x.id===id;})[0]:null;
   $('sheetTitle').textContent=s?'Modifier la session':'Nouvelle session';
   $('fDate').value=s?s.date:today();
-  $('fHours').value=s&&s.hours?s.hours:'';
-  curPlace=s?s.place||'':(sessions.length?lastOf('place'):'');markPlace();
-  curGame=s?s.game||'':(sessions.length?lastOf('game'):'');markGame();
+  (function(){var tm=s&&s.hours?Math.round(s.hours*60):0;$('fH').value=tm?Math.floor(tm/60):'';$('fM').value=tm%60?tm%60:'';})();
+  curPlace=s?s.place||'':(lastOf('place')||'Playground');markPlace();
+  curGame=s?s.game||'':(lastOf('game')||'1/2');markGame();
   $('fIn').value=s?s.in:'';$('fOut').value=s?s.out:'';$('fNote').value=s?s.note||'':'';
   $('del').style.display=s?'block':'none';
   preview();$('sheet').classList.add('open');
 }
+function fmtDur(hh){var tm=Math.round((hh||0)*60),a=Math.floor(tm/60),m=tm%60;return a&&m?a+' h '+String(m).padStart(2,'0'):a?a+' h':m+' min';}
+function shortDate(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-CA',{day:'numeric',month:'short',year:'numeric'});}
 function bbFrom(g){var m=/\/\s*(\d+(?:[.,]\d+)?)/.exec(g||'');return m?num(m[1]):0;}
 function bbOf(s){return s.bb>0?s.bb:bbFrom(s.game);}
 function markGame(){[].forEach.call($('gameSeg').children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===curGame);});}
@@ -269,7 +277,7 @@ function closeSheet(){$('sheet').classList.remove('open');editing=null;}
 function save(){
   var inn=$('fIn').value,out=$('fOut').value;
   if(inn===''||out===''){alert('Entre le buy-in et le cash-out.');return;}
-  var rec={id:editing||uid(),date:$('fDate').value||today(),hours:num($('fHours').value),place:curPlace,bb:bbFrom(curGame),game:curGame,in:num(inn),out:num(out),note:$('fNote').value.trim(),ts:Date.now()};
+  var rec={id:editing||uid(),date:$('fDate').value||today(),hours:Math.round(num($('fH').value)*60+Math.min(num($('fM').value),59))/60,place:curPlace,bb:bbFrom(curGame),game:curGame,in:num(inn),out:num(out),note:$('fNote').value.trim(),ts:Date.now()};
   if(editing){sessions=sessions.map(function(s){if(s.id===editing){rec.ts=s.ts||rec.ts;return rec;}return s;});}else sessions.push(rec);
   persist();closeSheet();render();
 }
@@ -291,9 +299,9 @@ $('periodSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return
 $('openData').onclick=function(){$('dataMsg').textContent='';$('dataSheet').classList.add('open');};
 $('closeData').onclick=function(){$('dataSheet').classList.remove('open');};
 $('exCsv').onclick=function(){
-  var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';};
-  var rows=['Date,Lieu,Jeu,Heures,Gros blind,Buy-in,Cash-out,Résultat,Note'].concat(sessions.slice().sort(function(a,b){return a.date<b.date?-1:1;}).map(function(s){return [s.date,q(s.place),q(s.game),s.hours||0,s.bb||0,s.in,s.out,s.out-s.in,q(s.note)].join(',');}));
-  copy(rows.join('\n'),'CSV copié. Colle-le dans Notes, Numbers ou Sheets.');
+  var c=function(v){return String(v==null?'':v).replace(/[\t\r\n]+/g,' ');},d=function(v){return String(v).replace('.',',');};
+  var rows=['Date\tLieu\tMises\tHeures\tBuy-in\tCash-out\tRésultat\tNote'].concat(sessions.slice().sort(function(a,b){return a.date<b.date?-1:1;}).map(function(s){return [s.date,c(s.place),c(s.game),d(Math.round((s.hours||0)*100)/100),s.in,s.out,s.out-s.in,c(s.note)].join('\t');}));
+  copy(rows.join('\n'),'Copié. Colle-le dans Excel, Sheets ou Numbers: chaque colonne se place toute seule.');
 };
 $('exJson').onclick=function(){copy(JSON.stringify({app:'monpoker',v:1,sessions:sessions}),'Sauvegarde copiée. Garde-la dans Notes ou envoie-la-toi.');};
 $('doImp').onclick=function(){
