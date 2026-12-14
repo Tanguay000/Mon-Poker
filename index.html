@@ -261,7 +261,7 @@ function chartRate(list){
 function chartSessions(list){
   if(!list.length)return '<div class="empty">Pas encore de sessions.</div>';
   var l=list.slice(-40);
-  return barsSvg(l.map(function(s){return s.out-s.in;}),null,l.length<=12)+(list.length>40?'<div class="legend"><span style="color:#8fb0a0">40 dernières sessions</span></div>':'');
+  return barsSvg(l.map(function(s){return s.out-s.in;}),null,l.length<=12)+'<div class="legend"><span style="color:#8fb0a0">Résultat de chaque session, de la plus ancienne à la plus récente'+(list.length>40?' (40 dernières)':'')+'</span></div>';
 }
 function drawChart(list){
   if(chartMode==='total')return drawCum(list);
@@ -277,7 +277,7 @@ function drawCum(list){
   function X(i){return pl+(W-pl-pr)*i/(pts.length-1);}function Y(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));}
   var d=pts.map(function(v,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);}).join(' ');
   var y0=Y(0),col=c>=0?'#3ddc84':'#ff5d6c';
-  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Courbe des résultats cumulés"><line x1="0" x2="'+W+'" y1="'+y0+'" y2="'+y0+'" stroke="#2f6a47" stroke-dasharray="4 4"/><path d="'+d+' L'+X(pts.length-1)+' '+y0+' L'+X(0)+' '+y0+' Z" fill="'+col+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+X(pts.length-1)+'" cy="'+Y(c)+'" r="5" fill="'+col+'"/></svg>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Courbe des résultats cumulés"><line x1="0" x2="'+W+'" y1="'+y0+'" y2="'+y0+'" stroke="#2f6a47" stroke-dasharray="4 4"/><path d="'+d+' L'+X(pts.length-1)+' '+y0+' L'+X(0)+' '+y0+' Z" fill="'+col+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+X(pts.length-1)+'" cy="'+Y(c)+'" r="5" fill="'+col+'"/></svg><div class="legend"><span style="color:#8fb0a0">Résultat cumulé, session après session</span></div>';
 }
 function preview(){
   var i=$('fIn').value,o=$('fOut').value,p=$('preview');
