@@ -75,6 +75,7 @@ input[type=date]{min-height:48px}
 .btn.del{background:transparent;color:var(--loss);border:1px solid var(--loss)}
 .preview{text-align:center;margin-top:12px;font-size:22px;font-weight:800;min-height:28px}
 .bad{border-color:var(--loss)!important}
+#bkRem{display:none;background:var(--card2);border:1px solid var(--acc);border-radius:16px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.4}#bkRem.on{display:block}#bkRem .bb{display:flex;gap:8px;margin-top:10px}#bkRem button{flex:1;border:0;border-radius:12px;padding:10px;font-size:14px;font-weight:600}#bkGo{background:var(--acc);color:#1a1a1a}#bkLater{background:transparent;color:var(--mut);border:1px solid var(--line)!important}
 .small{font-size:12px;color:var(--mut);line-height:1.4;margin-top:10px}
 .empty{color:var(--mut);text-align:center;padding:26px 10px}
 .link{background:none;border:0;color:var(--acc);font-size:13px;text-transform:none;letter-spacing:0;padding:4px}
@@ -87,6 +88,7 @@ input[type=date]{min-height:48px}
 <div class="wrap">
   <div class="tabs"><button type="button" class="tab on" id="tabMain" aria-pressed="true">Statistiques</button><button type="button" class="tab" id="tabSolver" aria-pressed="false">Solver</button><button type="button" class="tab" id="tabStrat" aria-pressed="false">Stratégies</button></div>
   <div id="pages"><div id="pgMain">
+  <div id="bkRem" role="status"><div id="bkTxt"></div><div class="bb"><button type="button" id="bkGo">Faire ma sauvegarde</button><button type="button" id="bkLater">Plus tard</button></div></div>
   <div class="hero">
     <div class="sub" id="heroLbl">Résultat total</div>
     <div class="big" id="total">0 $</div>
@@ -103,6 +105,8 @@ input[type=date]{min-height:48px}
   <div id="byPlace"></div>
   <div class="sec"><span>Par jour de la semaine</span></div>
   <div id="byDay"></div>
+  <div class="sec"><span>Par mois</span><small>Toutes tes sessions, le plus récent en haut</small></div>
+  <div id="byMonth"></div>
   <div class="sec"><span>Sessions</span><small>Touche une session pour la voir ou la modifier</small></div>
   <div id="list"></div>
   </div><div id="pgSolver" style="display:none"></div><div id="pgStrat" style="display:none"></div></div>
@@ -152,12 +156,13 @@ input[type=date]{min-height:48px}
 
 <div class="sheet" id="dataSheet"><div class="panel">
   <h2>Sauvegarde</h2>
-  <p class="small">Tes données sont gardées dans ton téléphone seulement. Fais un export de temps en temps pour avoir une copie de sécurité.</p>
+  <p class="small">Tes données sont gardées dans ton téléphone seulement. Fais une sauvegarde complète de temps en temps et garde-la ailleurs (Notes, courriel). L’app te le rappelle aux 60 jours.</p>
   <button class="btn" id="exCsv">Copier pour Excel / Sheets</button>
   <button class="btn sec2" id="exJson">Copier la sauvegarde complète</button>
   <label>Restaurer (colle une sauvegarde ici)</label>
   <input type="text" id="imp" placeholder="Colle ici la sauvegarde">
   <button class="btn sec2" id="doImp">Restaurer</button>
+  <div class="small" id="bkLast"></div>
   <div class="small" id="dataMsg"></div>
   <button class="btn sec2" id="closeData">Fermer</button>
 </div></div>
@@ -167,7 +172,7 @@ input[type=date]{min-height:48px}
 var KEY='monpoker.sessions.v1';
 var notes=[],noteEditing=null,chartMode='total',sessions=[],period='all',editing=null,curPlace='',curGame='';
 function load(){try{var r=localStorage.getItem(KEY);sessions=r?JSON.parse(r):[];}catch(e){sessions=[];}}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(sessions));}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(sessions));}catch(e){}if(bk)bkCheck();}
 function $(i){return document.getElementById(i);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -219,6 +224,18 @@ function breakdown(list){
   list.forEach(function(s){var p=s.date.split('-'),i=(new Date(+p[0],+p[1]-1,+p[2]).getDay()+6)%7;d[i].n+=s.out-s.in;d[i].c++;});
   var out=days.map(function(n,i){return d[i].c?row(n,d[i]):'';}).join('');
   $('byDay').innerHTML=out||'<div class="empty">Pas encore de sessions.</div>';
+  byMonth();
+}
+var allMonths=false;
+function byMonth(){
+  var M=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'],g={};
+  sessions.forEach(function(s){var k=String(s.date||'').slice(0,7);if(!/^\d{4}-\d{2}$/.test(k))return;var o=g[k]||(g[k]={n:0,c:0,h:0,x:0});o.n+=s.out-s.in;o.c++;if(s.hours>0)o.h+=s.hours;else o.x++;});
+  var keys=Object.keys(g).sort().reverse(),cur=new Date().getFullYear(),shown=allMonths?keys:keys.slice(0,12);
+  if(!keys.length){$('byMonth').innerHTML='<div class="empty">Pas encore de sessions.</div>';return;}
+  $('byMonth').innerHTML=shown.map(function(k){var o=g[k],y=+k.slice(0,4),name=M[+k.slice(5)-1]+(y!==cur?' '+y:'');
+    return '<div class="row"><div class="l"><div class="t">'+name+'</div><div class="d">'+o.c+' session'+(o.c>1?'s':'')+(o.h?' · '+fmtDur(o.h):'')+(o.x?' · '+o.x+' sans durée':'')+'</div></div><div class="a '+cls(o.n)+'">'+money(o.n,true)+'</div></div>';}).join('')
+    +(keys.length>12?'<button type="button" class="btn sec2" id="mAll">'+(allMonths?'Voir seulement les 12 derniers mois':'Voir tous les mois ('+keys.length+')')+'</button>':'');
+  var b=$('mAll');if(b)b.onclick=function(){allMonths=!allMonths;byMonth();};
 }
 function short(n){var a=Math.abs(n);var s=a>=1000?(Math.round(a/100)/10)+'k':String(Math.round(a));return (n<0?'\u2212':n>0?'+':'')+s;}
 function lineSvg(series){
@@ -352,8 +369,8 @@ function save(){
   persist();closeSheet();render();
   if(isNew&&window.MPApres)try{var after=window.__mpNet||0;window.MPApres({el:$('total'),before:before,after:after,gain:rec.out-rec.in,fmt:function(n){return money(n,true);},cls:cls(after),stats:[].map.call(document.querySelectorAll('#stats .stat b'),function(b,i){return {el:b,from:oldS[i]==null?b.textContent:oldS[i],to:b.textContent};}),visible:$('pgMain').style.display!=='none'});}catch(e){}
 }
-function copy(text,msg){
-  function ok(){$('dataMsg').textContent=msg;}
+function copy(text,msg,done){
+  function ok(){$('dataMsg').textContent=msg;if(done)done();}
   function fb(){var t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){$('dataMsg').textContent='Copie impossible.';}document.body.removeChild(t);}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok,fb);}else fb();
 }
@@ -375,14 +392,24 @@ $('fIn').oninput=$('fOut').oninput=preview;
 $('list').onclick=function(e){var r=e.target.closest('.row');if(r)openSheet(r.getAttribute('data-id'));};
 $('chartSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;chartMode=b.getAttribute('data-m');[].forEach.call($('chartSeg').children,function(x){x.classList.toggle('on',x===b);});render();};
 $('periodSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;period=b.getAttribute('data-p');[].forEach.call($('periodSeg').children,function(x){x.classList.toggle('on',x===b);});render();};
-$('openData').onclick=function(){$('dataMsg').textContent='';$('dataSheet').classList.add('open');};
+var BKEY='monpoker.backup.v1',DAY=864e5,bk;
+function bkLoad(){try{bk=JSON.parse(localStorage.getItem(BKEY))||null;}catch(e){bk=null;}if(!bk||!bk.start){bk={start:Date.now(),last:0,snooze:0};bkSave();}}
+function bkSave(){try{localStorage.setItem(BKEY,JSON.stringify(bk));}catch(e){}}
+function bkDate(t){var d=new Date(t);return d.getDate()+' '+['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][d.getMonth()]+' '+d.getFullYear();}
+function bkCheck(){var now=Date.now(),ref=bk.last||bk.start,due=sessions.length>0&&now-ref>=60*DAY&&now>=(bk.snooze||0);
+  $('bkTxt').textContent=bk.last?'Ta dernière sauvegarde date du '+bkDate(bk.last)+'. Tes sessions sont seulement dans ce téléphone: fais-en une nouvelle pour ne rien perdre.':'Tu n’as pas encore fait de sauvegarde. Tes sessions sont seulement dans ce téléphone: fais-en une pour ne rien perdre.';
+  $('bkRem').classList.toggle('on',due);
+  $('bkLast').textContent=bk.last?'Dernière sauvegarde complète: '+bkDate(bk.last)+'.':'Aucune sauvegarde complète faite encore.';}
+$('bkGo').onclick=function(){$('openData').onclick();};
+$('bkLater').onclick=function(){bk.snooze=Date.now()+7*DAY;bkSave();bkCheck();};
+$('openData').onclick=function(){$('dataMsg').textContent='';bkCheck();$('dataSheet').classList.add('open');};
 $('closeData').onclick=function(){$('dataSheet').classList.remove('open');};
 $('exCsv').onclick=function(){
   var c=function(v){return String(v==null?'':v).replace(/[\t\r\n]+/g,' ');},d=function(v){return String(v).replace('.',',');};
   var rows=['Date\tLieu\tMises\tHeures\tBuy-in\tCash-out\tRésultat\tNote'].concat(sessions.slice().sort(function(a,b){return a.date<b.date?-1:1;}).map(function(s){return [s.date,c(s.place),c(s.game),d(Math.round((s.hours||0)*100)/100),s.in,s.out,s.out-s.in,c(s.note)].join('\t');}));
   copy(rows.join('\n'),'Copié. Colle-le dans Excel, Sheets ou Numbers: chaque colonne se place toute seule.');
 };
-$('exJson').onclick=function(){copy(JSON.stringify({app:'monpoker',v:2,sessions:sessions,notes:notes}),'Sauvegarde copiée. Garde-la dans Notes ou envoie-la-toi.');};
+$('exJson').onclick=function(){copy(JSON.stringify({app:'monpoker',v:2,sessions:sessions,notes:notes}),'Sauvegarde copiée. Garde-la dans Notes ou envoie-la-toi.',function(){bk.last=Date.now();bk.snooze=0;bkSave();bkCheck();});};
 $('doImp').onclick=function(){
   try{var o=JSON.parse($('imp').value);var a=Array.isArray(o)?o:o.sessions;if(!Array.isArray(a))throw 0;
     var nn=(!Array.isArray(o)&&Array.isArray(o.notes))?o.notes:null;
@@ -391,7 +418,7 @@ $('doImp').onclick=function(){
     persist();render();if(nn){notes=nn.map(function(x){return {id:x.id||uid(),title:x.title||'',text:x.text||'',ts:x.ts||Date.now()};});persistNotes();renderNotes();}$('imp').value='';$('dataMsg').textContent='Restauré: '+sessions.length+' sessions'+(nn?' et '+notes.length+' notes':'')+'.';
   }catch(e){$('dataMsg').textContent='Sauvegarde invalide.';}
 };
-load();loadNotes();render();
+load();loadNotes();render();bkLoad();bkCheck();
 })();
 </script>
 <script src="compteur.js"></script>
