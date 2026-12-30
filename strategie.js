@@ -11,33 +11,71 @@ function S(s){var z={};s.split(' ').forEach(function(t){ex(t).forEach(function(h
 function pct(z){var c=0;Object.keys(z).forEach(function(h){c+=h.length==2?6:h[2]=='s'?4:12;});return Math.round(c/1326*100);}
 var OPN=[['UTG','77+ AKs-A8s A5s-A4s KQs-KTs QJs-QTs JTs T9s AKo-AJo KQo'],['UTG+1','66 A7s A3s K9s J9s 98s ATo'],['UTG+2','55 A6s A2s Q9s T8s 87s'],['LJ','44 K8s 97s 76s KJo'],['HJ','33-22 K7s-K5s Q8s J8s 86s 65s A9o QJo'],['CO','K4s-K2s Q7s-Q6s J7s T7s 75s 54s A8o-A7o KTo QTo JTo'],['BTN','Q5s-Q2s J6s-J4s T6s 96s 85s 64s 53s 43s A6o-A2o K9o-K7o Q9o J9o T9o 98o 87o'],['SB','K6o-K5o Q8o J8o T8o 97o 76o J3s-J2s T5s 95s 74s 63s']];
 var OP=[],cu={};OPN.forEach(function(p){var z=S(p[1]);Object.keys(z).forEach(function(h){cu[h]=1;});var c={};Object.keys(cu).forEach(function(h){c[h]=1;});OP.push([p[0],c]);});
-var DEF=[['UTG','QQ+ AK','JJ-22 AQs-ATs A5s KQs-KJs QJs JTs T9s AQo'],['UTG+1','QQ+ AK A5s','JJ-22 AQs-A9s A4s KQs-KTs QJs-QTs JTs T9s 98s AQo'],['UTG+2','QQ+ AK A5s-A4s','JJ-22 AQs-A9s A3s-A2s KQs-KTs QJs-QTs JTs T9s 98s 87s AQo KQo'],['LJ','QQ+ AK AQs A5s-A4s','JJ-22 AJs-A8s A3s-A2s KQs-K9s QJs-Q9s JTs-J9s T9s 98s 87s 76s AQo KQo'],['HJ','QQ+ AK AQs-AJs A5s-A4s KQs','JJ-22 ATs-A7s A3s-A2s KJs-K9s QJs-Q9s JTs-J9s T9s-T8s 98s 87s 76s 65s AQo-AJo KQo'],['CO','JJ+ AK AQ AJs A5s-A4s KQs','TT-22 ATs-A6s A3s-A2s KJs-K8s QJs-Q9s JTs-J9s T9s-T8s 98s-97s 87s-86s 76s 65s 54s AJo-ATo KQo-KJo QJo'],['BTN','JJ+ AK AQ AJs A5s-A4s KQs JTs T9s','TT-22 ATs-A6s A3s-A2s KJs-K6s QJs-Q8s J9s-J8s T8s-T7s 98s-97s 87s-86s 76s-75s 65s 54s AJo-A9o KQo-KTo QJo-QTo JTo'],['SB','TT+ AK AQ AJs-ATs KQs-KJs A5s-A2s JTs T9s 98s','99-22 A9s-A6s KTs-K5s QJs-Q7s J9s-J7s T8s-T7s 97s-96s 87s-86s 76s-75s 65s-64s 54s 43s AJo-A8o KQo-KTo QJo-QTo JTo T9o']].map(function(d){return [d[0],S(d[1]),S(d[2])];});
 var BETS=[['1/4 pot',0.25],['1/3 pot',1/3],['1/2 pot',0.5],['2/3 pot',2/3],['3/4 pot',0.75],['Pot',1],['2x pot',2]];
-var mode=0,op=0,df=6,bt=2,tab=0;
+var STK=[['50 BB (100 $)'],['100 BB (200 $)'],['150 BB (300 $)']],SZ=[['6 $ et moins'],['8 \u00e0 14 $'],['15 \u00e0 24 $'],['25 $ et plus']],SZV=[6,12,20,30],CL=[['Personne'],['1 joueur'],['2 et plus']],LIM=[['Aucun'],['1 limper'],['2 et plus']];
+var mode=0,op=0,bt=2,tab=0,st=0,sz=1,cl=0,lim=0,ip=1,ag=0,big=0;
 function $(i){return document.getElementById(i);}
+function U(){var z={};for(var i=0;i<arguments.length;i++){var a=arguments[i];if(typeof a==='string')a=S(a);Object.keys(a).forEach(function(h){z[h]=1;});}return z;}
+function M(a,b){if(typeof b==='string')b=S(b);var z={};Object.keys(a).forEach(function(h){if(!b[h])z[h]=1;});return z;}
 function eq(X,b){var p=(2*X+0.5)*b;return Math.round((X-1)*b/(p-Math.min(0.1*p,11)-2)*100);}
+function eqm(dol,c){var X=dol/2,p=(X*(2+c)+0.5)*2;return Math.round((X-1)*2/(p-Math.min(0.1*p,11)-2)*100);}
 function hn(i,j){return i==j?R[i]+R[i]:i<j?R[i]+R[j]+'s':R[j]+R[i]+'o';}
 function grid(f){var h='<div class="rg" role="img" aria-label="Grille des 169 mains">';for(var i=0;i<13;i++)for(var j=0;j<13;j++){var k=hn(i,j);h+='<div class="'+f(k)+'">'+(i==j?k:k.slice(0,3))+'</div>';}return h+'</div>';}
 function chips(a,sel,at){return '<div class="chips">'+a.map(function(p,i){return '<button type="button" data-'+at+'="'+i+'"'+(i==sel?' class="on"':'')+'>'+p[0]+'</button>';}).join('')+'</div>';}
+function lab(t,small){return '<div class="sec"><span>'+t+'</span>'+(small?'<small>'+small+'</small>':'')+'</div>';}
+function leg(a){return '<div class="leg">'+a.map(function(x){return '<span><i style="background:'+x[0]+'"></i>'+x[1]+'</span>';}).join('')+'</div>';}
+/* Défense du BB selon la taille de la relance (sz), les joueurs qui ont payé (cl) et le tapis (st). */
+function bbDef(){var r,c,m=cl>0;
+  if(sz==0){r=st?'TT+ AKs-AQs AKo-AQo A5s':'TT+ AKs-AQs AKo-AQo';c='99-22 AJs-A6s A4s-A2s KQs-K9s QJs-Q9s JTs T9s AJo-A8o KQo-KJo';if(!st)c+=' A5s';else c+=' 98s 87s 76s';
+    if(m){r='JJ+ AKs-AQs AKo';c=U(c,'TT AQo J9s T8s 98s 87s 76s 65s');}}
+  else if(sz==1){r='QQ+ AKs-AQs AKo';c=st==0?'JJ-77 AJs AQo':st==1?'JJ-22 AJs AQo':'JJ-22 AJs-ATs KQs AQo';
+    if(m)c=U(c,st==0?'ATs KQs':'A9s-A6s A5s-A2s KJs QJs JTs T9s 98s');}
+  else if(sz==2){r='QQ+ AKs AKo';c=st<2?'JJ':'JJ-77';
+    if(m)c=U(c,st==0?'':st==1?'AQs':'66-22');}
+  else{r='QQ+ AKs AKo';c='';
+    if(m)c=U(c,'JJ');}
+  r=S(r);return [r,M(U(c),r)];}
+function vs3(){var r,c;
+  if(st==0){r=ag?'TT+ AKs-AQs AKo-AQo':'QQ+ AKs AKo';c='';}
+  else{
+    if(!ag){r='KK+';c=big?'QQ AKs':'QQ AKs AKo';}
+    else{r='QQ+ AKs AKo A5s';c='JJ-TT AQs AQo';if(!big)c+=' 99-77 AJs';if(ip&&!big)c+=' 66';if(st==2&&ip&&!big)c+=' 55-44';}}
+  r=S(r);return [r,M(U(c),r)];}
+function need3(){var o=12,t=o*(big?4:3),p=2*t+3,k=Math.min(0.1*p,11)+2;return Math.round((t-o)/(p-k)*100);}
+var SMALLX=S('55-22 65s 54s 75s 64s 53s 43s');
+function openR(){var z=OP[op][1];if(lim==0)return [st==0&&op<5?M(z,SMALLX):z,{}];
+  var late=op==5||op==6,r=late?'77+ AKs-ATs KQs-KJs QJs AKo-AJo KQo 66-55 A9s-A8s KTs ATo KJo':'88+ AKs-AJs KQs AKo-AQo';
+  var l=op>=4?(st?'66-22 A7s-A2s QTs JTs T9s 98s 87s 76s 65s':'66-22 QTs JTs'):'';
+  r=S(r);return [r,M(U(l),r)];}
 function draw(){
-  var h='<div class="seg">'+['Ouvrir','D\u00e9fense BB','Cote du pot'].map(function(s,i){return '<button type="button" data-sm="'+i+'"'+(i==mode?' class="on"':'')+'>'+s+'</button>';}).join('')+'</div>';
-  if(mode==0){var z=OP[op][1];
-    h+='<div class="sec"><span>Ta position, personne n\u2019a relanc\u00e9</span></div>'+chips(OP,op,'op')+grid(function(k){return z[k]?'o':'';})
-    +'<div class="leg"><span><i style="background:var(--win)"></i>Relance</span><span><i style="background:var(--card2)"></i>Jette</span></div>'
-    +'<div class="sinfo">Tu ouvres <b>'+pct(z)+' %</b> des mains en '+OP[op][0]+'. Au live, relance \u00e0 3 ou 4 fois le big blind, plus un big blind par limper.</div><div class="small">Plages approximatives pour une table de 9, tapis de 100 BB.</div>';}
-  else if(mode==1){var d=DEF[df];
-    h+='<div class="sec"><span>Tu es au big blind. Qui a relanc\u00e9?</span></div>'+chips(DEF,df,'df')+grid(function(k){return d[1][k]?'t':d[2][k]?'c':'';})
-    +'<div class="leg"><span><i style="background:var(--acc)"></i>3-bet</span><span><i style="background:#6ec1ff"></i>Payer</span><span><i style="background:var(--card2)"></i>Jette</span></div>'
-    +'<div class="sinfo">3-bet <b>'+pct(d[1])+' %</b>, payer <b>'+pct(d[2])+' %</b>. Contre une relance \u00e0 3x, avec le rake du Playground, il te faut <b>'+eq(3,2)+' %</b> de chances en 1/2 et <b>'+eq(3,5)+' %</b> en 2/5.</div><div class="small">Plages approximatives, calcul\u00e9es pour une relance d\u2019environ 3x.</div>';}
+  var h='<div class="seg">'+['Ouvrir','D\u00e9fense BB','Face au 3-bet','Cote du pot'].map(function(s,i){return '<button type="button" data-sm="'+i+'"'+(i==mode?' class="on"':'')+'>'+s+'</button>';}).join('')+'</div>';
+  if(mode<3)h+=lab('Ton tapis')+chips(STK,st,'st');
+  if(mode==0){var o=openR();
+    h+=lab('Ta position')+chips(OP,op,'op')+lab('Des joueurs ont limp\u00e9 avant toi?')+chips(LIM,lim,'lim');
+    h+=grid(function(k){return o[0][k]?'o':o[1][k]?'c':'';});
+    h+=leg(lim?[['var(--win)','Relance pour isoler'],['#6ec1ff','Limpe derri\u00e8re'],['var(--card2)','Jette']]:[['var(--win)','Relance'],['var(--card2)','Jette']]);
+    h+='<div class="sinfo">'+(lim==0?'Tu ouvres <b>'+pct(o[0])+' %</b> des mains en '+OP[op][0]+'. Au Playground, ouvre \u00e0 <b>10 \u00e0 15 $</b> : une relance \u00e0 6 $ se fait payer par toute la table.':'Relance \u00e0 environ <b>'+(lim==1?'12 $':'14 $ et plus')+'</b> : 10 $ plus 2 $ par limper, et un peu plus hors position. Le but, c\u2019est de jouer contre un seul limper, en position.')+'</div>'
+    +'<div class="small">'+(st==0&&lim==0&&op<5?'\u00c0 50 BB, les petites paires et les petits connecteurs se gardent pour le cutoff et le bouton : il manque de jetons derri\u00e8re pour les payer. ':'')+'Plages approximatives pour une table de 9 au 1/2 live.</div>';}
+  else if(mode==1){var d=bbDef(),X=SZV[sz];
+    h+=lab('Tu es au big blind. Combien il a relanc\u00e9?')+chips(SZ,sz,'sz')+lab('Combien ont pay\u00e9 avant toi?')+chips(CL,cl,'cl')+grid(function(k){return d[0][k]?'t':d[1][k]?'c':'';});
+    h+=leg([['var(--acc)',st==0&&sz>=2?'Tapis':'3-bet'],['#6ec1ff','Payer'],['var(--card2)','Jette']]);
+    h+='<div class="sinfo">'+(st==0&&sz>=2?'Tapis':'3-bet')+' <b>'+pct(d[0])+' %</b>, payer <b>'+pct(d[1])+' %</b> des mains. Pour payer une relance \u00e0 '+X+' $'+(cl?' avec '+(cl==1?'1 joueur':'2 joueurs')+' d\u00e9j\u00e0 dedans':' en t\u00eate-\u00e0-t\u00eate')+', il te faut environ <b>'+eqm(X,cl)+' %</b> de chances, rake du Playground compris.</div>'
+    +'<div class="small">'+(cl?'\u00c0 plusieurs, le prix est meilleur : les paires et les as assortis montent, les cartes hautes d\u00e9pareill\u00e9es descendent. ':'')+(st==0?'\u00c0 50 BB, pas assez de jetons derri\u00e8re pour payer juste pour toucher un brelan. ':'Plus ton tapis est gros, plus les petites paires et les mains assorties valent la peine. ')+'Plages approximatives, hors position contre un joueur moyen du 1/2.</div>';}
+  else if(mode==2){var f=vs3();
+    h+=lab('Tu as ouvert et quelqu\u2019un a re-relanc\u00e9.')+chips([['En position'],['Hors position']],ip?0:1,'ip')+lab('Le joueur qui 3-bet')+chips([['Serr\u00e9 (le plus fr\u00e9quent)'],['Agressif']],ag,'ag')+lab('Grosseur du 3-bet')+chips([['Environ 3 fois ta relance'],['4 fois et plus']],big,'big')+grid(function(k){return f[0][k]?'t':f[1][k]?'c':'';});
+    h+=leg([['var(--acc)',st==0?'Tapis':'4-bet'],['#6ec1ff','Payer'],['var(--card2)','Jette']]);
+    h+='<div class="sinfo">'+(st==0?'Tapis':'4-bet')+' <b>'+pct(f[0])+' %</b>, payer <b>'+pct(f[1])+' %</b> des mains. '+'Apr\u00e8s une ouverture \u00e0 12 $, pour payer ce 3-bet il te faut environ <b>'+need3()+' %</b> de chances. '+(st==0?'\u00c0 50 BB, c\u2019est tapis ou jeter.':'Au 1/2 live, la plupart des 3-bets, c\u2019est QQ et plus ou AK. A10 assort\u00e9 se jette, m\u00eame contre un agressif.')+'</div>'
+    +'<div class="small">Agressif : un joueur que tu as vu 3-better plusieurs fois, ou montrer un bluff. Plages approximatives.</div>';}
   else{var b=BETS[bt];
-    h+='<div class="sec"><span>Mise de ton adversaire</span><small id="oddsLbl">'+b[0]+'</small></div><input type="range" id="oddsSl" min="0" max="6" step="1" value="'+bt+'" aria-label="Grosseur de la mise" style="margin-top:10px">'
+    h+=lab('Mise de ton adversaire','<span id="oddsLbl">'+b[0]+'</span>')+'<input type="range" id="oddsSl" min="0" max="6" step="1" value="'+bt+'" aria-label="Grosseur de la mise" style="margin-top:10px">'
     +'<div class="odds" aria-live="polite"><div class="sub">Il te faut au moins</div><div class="v" id="oddsV">'+Math.round(b[1]/(1+2*b[1])*100)+' %</div><div class="sub">de chances de gagner pour payer</div></div>'
-    +'<div class="sec"><span>Au big blind, avec le rake</span><small>1/2 \u00b7 2/5</small></div>'
-    +[2.5,3,4,5].map(function(X){return '<div class="row"><div class="l"><div class="t">Relance \u00e0 '+String(X).replace('.',',')+'x</div></div><div class="a">'+eq(X,2)+' % \u00b7 '+eq(X,5)+' %</div></div>';}).join('')
-    +'<div class="small">Rake du Playground: 10 % jusqu\u2019\u00e0 11 $, plus 2 $ pour le jackpot \u00e0 chaque main. Raccourci pour les tirages: outs \u00d7 4 au flop, outs \u00d7 2 au turn.</div>';}
+    +lab('Au big blind au 1/2, avec le rake','t\u00eate-\u00e0-t\u00eate \u00b7 1 joueur de plus')
+    +[5,10,15,20,25].map(function(X){return '<div class="row"><div class="l"><div class="t">Relance \u00e0 '+X+' $</div></div><div class="a">'+eqm(X,0)+' % \u00b7 '+eqm(X,1)+' %</div></div>';}).join('')
+    +'<div class="small">Rake du Playground : 10 % jusqu\u2019\u00e0 11 $, plus 2 $ pour le jackpot \u00e0 chaque main. Raccourci pour les tirages : outs \u00d7 4 au flop, outs \u00d7 2 au turn.</div>';}
   $('pgStrat').innerHTML=h;
 }
-$('pgStrat').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var a=t.getAttribute('data-sm'),b=t.getAttribute('data-op'),c=t.getAttribute('data-df');if(a!==null)mode=+a;else if(b!==null)op=+b;else if(c!==null)df=+c;else return;draw();});
+$('pgStrat').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var A=['sm','op','st','sz','cl','lim','ip','ag','big'],k;for(k=0;k<A.length;k++){var v=t.getAttribute('data-'+A[k]);if(v!==null){v=+v;
+  if(A[k]=='sm')mode=v;else if(A[k]=='op')op=v;else if(A[k]=='st')st=v;else if(A[k]=='sz')sz=v;else if(A[k]=='cl')cl=v;else if(A[k]=='lim')lim=v;else if(A[k]=='ip')ip=v?0:1;else if(A[k]=='ag')ag=v;else big=v;draw();return;}}});
 $('pgStrat').addEventListener('input',function(e){if(e.target.id!=='oddsSl')return;bt=+e.target.value;var b=BETS[bt];$('oddsLbl').textContent=b[0];$('oddsV').textContent=Math.round(b[1]/(1+2*b[1])*100)+' %';});
 var busy=false;
 function flip(el,a,b,ms){return el.animate([{transform:'perspective(900px) rotateY('+a+'deg)'},{transform:'perspective(900px) rotateY('+b+'deg)'}],{duration:ms,easing:a===0?'ease-in':'ease-out',fill:'forwards'});}

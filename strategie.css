@@ -16,3 +16,4 @@ input[type=range]{padding:0;border:0;background:none;-webkit-appearance:auto;app
 .tipbar .l{flex:1}.tipbar .tc{color:var(--acc);font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
 .tipbar .tt{font-size:15px;line-height:1.45;margin-top:3px}
 .tipbar button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:6px 10px;font-size:15px;font-family:inherit}
+#pgStrat .seg button{font-size:12px;padding:8px 2px}
