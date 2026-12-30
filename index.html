@@ -80,10 +80,11 @@ input[type=date]{min-height:48px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="strategie.css">
+<link rel="stylesheet" href="solver.css">
 </head>
 <body>
 <div class="wrap">
-  <div class="tabs"><button type="button" class="tab on" id="tabMain" aria-pressed="true">♠ Mon Poker</button><button type="button" class="tab" id="tabStrat" aria-pressed="false">Stratégie</button></div>
+  <div class="tabs"><button type="button" class="tab on" id="tabMain" aria-pressed="true">Mes statistiques</button><button type="button" class="tab" id="tabSolver" aria-pressed="false">Solver</button><button type="button" class="tab" id="tabStrat" aria-pressed="false">Stratégie</button></div>
   <div id="pages"><div id="pgMain">
   <div class="hero">
     <div class="sub" id="heroLbl">Résultat total</div>
@@ -103,7 +104,7 @@ input[type=date]{min-height:48px}
   <div id="byDay"></div>
   <div class="sec"><span>Sessions</span><small>Touche une session pour la voir ou la modifier</small></div>
   <div id="list"></div>
-  </div><div id="pgStrat" style="display:none"></div></div>
+  </div><div id="pgSolver" style="display:none"></div><div id="pgStrat" style="display:none"></div></div>
   <div class="tipbar"><div class="l"><div class="tc" id="tipCat"></div><div class="tt" id="tipTxt" aria-live="polite"></div></div><button type="button" id="tipNext" aria-label="Autre conseil">↻</button></div>
 </div>
 <div class="bar"><button class="fab2" id="openData"><span>💾 Sauvegarde</span></button><button class="fab2" id="openNotes"><span>📝 Notes</span></button><button class="fab" id="fab">+ Session</button></div>
@@ -379,6 +380,7 @@ $('doImp').onclick=function(){
 load();loadNotes();render();
 })();
 </script>
+<script src="solver.js"></script>
 <script src="strategie.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}});}</script>
 </body>
